@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>NEON DESCENT / 霓虹深潛</title>
+  <script type="module" crossorigin src="./assets/index-BVjTYL9b.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BcLJMZqi.css">
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <header id="hud-top" aria-label="狀態列">
+    <div class="wordmark" aria-hidden="true">
+      <span class="wordmark-line">NEON</span>
+      <span class="wordmark-line">DESCENT</span>
+    </div>
+    <div class="hud-meta">
+      <span id="stage-name">—</span>
+      <span id="objective">—</span>
+      <span id="kill-count">0</span>
+      <span id="combo-count">0</span>
+      <span id="powerup-status" aria-live="off"></span>
+    </div>
+  </header>
+
+  <footer id="hud-dock" aria-label="操作列">
+    <div class="orb" id="hp-orb" role="meter" aria-label="生命">
+      <span class="orb-fill" aria-hidden="true"></span>
+      <span class="orb-value" id="hp-value">0</span>
+    </div>
+    <div class="orb" id="energy-orb" role="meter" aria-label="能量">
+      <span class="orb-fill" aria-hidden="true"></span>
+      <span class="orb-value" id="energy-value">0</span>
+    </div>
+    <div class="dock-stat">
+      <span class="dock-label">LV</span>
+      <span id="level-value">1</span>
+      <span class="xp-track" aria-hidden="true"><span class="xp-fill" id="xp-fill"></span></span>
+    </div>
+    <div class="dock-stat"><span class="dock-label">CR</span><span id="credits-value">0</span></div>
+    <div class="dock-stat"><span class="dock-label">WPN</span><span id="weapon-value">—</span></div>
+    <div class="dock-stat"><span class="dock-label">影</span><span id="shadow-count">0</span></div>
+
+    <div class="weapon-selector" aria-label="武器切換">
+      <button type="button" data-weapon="rifle" aria-pressed="true">1 步槍</button>
+      <button type="button" data-weapon="shotgun" aria-pressed="false">2 散彈</button>
+      <button type="button" data-weapon="missile" aria-pressed="false">3 飛彈</button>
+      <button type="button" data-weapon="flame" aria-pressed="false">4 火焰</button>
+      <button type="button" id="auto-aim-button" aria-pressed="true" aria-label="自動瞄準 ON">T 自動瞄準</button>
+    </div>
+
+    <div class="dock-actions">
+      <button type="button" data-skill="dash" aria-label="衝刺">
+        <span class="skill-key">SPACE</span>
+        <span class="skill-count" id="dash-count">∞</span>
+        <span data-cooldown="dash" class="cd"></span>
+      </button>
+      <button type="button" data-skill="nova" aria-label="新星">
+        <span class="skill-key">Q</span>
+        <span data-cooldown="nova" class="cd"></span>
+      </button>
+      <button type="button" data-skill="volley" aria-label="齊射">
+        <span class="skill-key">E</span>
+        <span data-cooldown="volley" class="cd"></span>
+      </button>
+      <button type="button" data-skill="heal" aria-label="醫療包">
+        <span class="skill-key">R</span>
+        <span class="skill-count" id="medkit-count">0</span>
+        <span data-cooldown="heal" class="cd"></span>
+      </button>
+      <button type="button" data-skill="melee" aria-label="刀擊">
+        <span class="skill-key">RMB</span>
+        <span data-cooldown="melee" class="cd"></span>
+      </button>
+    </div>
+
+    <div class="dock-system">
+      <button type="button" id="pause-button" aria-label="暫停">⏸</button>
+      <button type="button" id="mute-button" aria-label="靜音">♪</button>
+      <span id="music-status" aria-hidden="true"></span>
+    </div>
+  </footer>
+
+  <section id="title-panel" class="overlay" role="dialog" aria-modal="true" aria-labelledby="title-headline">
+    <div class="panel-inner">
+      <h1 id="title-headline">突圍。清場。繼續下潛。</h1>
+      <p class="pitch">抵抗軍的最後訊號沉入霓虹深層。你是被遺忘的潛行者——在崩塌的都市裡撕開一條活路，直到抵達核心。</p>
+      <ul class="controls-list">
+        <li><kbd>WASD</kbd> 移動</li>
+        <li><kbd>滑鼠</kbd> 射擊</li>
+        <li><kbd>RMB</kbd> 刀擊</li>
+        <li><kbd>SPACE</kbd> 衝刺</li>
+        <li><kbd>Q</kbd> 新星</li>
+        <li><kbd>E</kbd> 齊射</li>
+        <li><kbd>R</kbd> 醫療包</li>
+        <li><kbd>1 / 2 / 3 / 4</kbd> 切換武器 · 散彈近距離清場，飛彈追蹤爆破，火焰短程燃燒</li>
+        <li><kbd>T</kbd> 切換自動/手動瞄準，預設朝最密集敵群</li>
+        <li>狂熱：4秒內5殺，射速+35%、移速+18%，持續6秒；青色護盾吸收傷害最多60；綠色磁吸12秒</li>
+      </ul>
+      <button type="button" id="start-button" class="primary">開始下潛</button>
+    </div>
+  </section>
+
+  <section id="pause-panel" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+    <div class="panel-inner">
+      <h2 id="pause-title">暫停</h2>
+      <button type="button" id="resume-button" class="primary">繼續</button>
+    </div>
+  </section>
+
+  <section id="upgrade-panel" class="overlay" role="dialog" aria-modal="true" aria-labelledby="upgrade-title" hidden>
+    <div class="panel-inner">
+      <h2 id="upgrade-title">選擇強化</h2>
+      <div class="upgrade-cards">
+        <button type="button" data-upgrade="power" class="upgrade-card">
+          <span class="card-name">火力</span>
+          <span class="card-desc">武器傷害 +25%，讓每一發都更致命。</span>
+        </button>
+        <button type="button" data-upgrade="speed" class="upgrade-card">
+          <span class="card-name">速度</span>
+          <span class="card-desc">射速 +20%、移速 +8%，持續推進。</span>
+        </button>
+        <button type="button" data-upgrade="shield" class="upgrade-card">
+          <span class="card-name">護盾</span>
+          <span class="card-desc">生命上限 +30，承受更深的打擊。</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section id="death-panel" class="overlay" role="dialog" aria-modal="true" aria-labelledby="death-title" hidden>
+    <div class="panel-inner">
+      <h2 id="death-title">訊號中斷</h2>
+      <p class="death-line">深層吞沒了你。抵抗軍仍在等待下一次下潛。</p>
+      <button type="button" id="restart-button" class="primary">重新下潛</button>
+    </div>
+  </section>
+
+  <section id="victory-panel" class="overlay" role="dialog" aria-modal="true" aria-labelledby="victory-title" hidden>
+    <div class="panel-inner">
+      <h2 id="victory-title">抵達核心</h2>
+      <p class="victory-line">你撕開了深層，訊號重新亮起。</p>
+      <div id="run-summary" class="run-summary"></div>
+      <button type="button" id="again-button" class="primary">再次下潛</button>
+    </div>
+  </section>
+
+  <div id="toast" aria-live="polite" role="status"></div>
+  <div id="error" role="alert" hidden></div>
+
+  <details id="help-panel" class="help-toggle">
+    <summary>操作說明</summary>
+    <div class="help-body">
+      <p><kbd>WASD</kbd> 移動</p>
+      <p>左圓形搖桿滑動移動、放開停止，右側射擊可同時按住</p>
+      <p><kbd>滑鼠</kbd> 射擊</p>
+      <p><kbd>RMB</kbd> 刀擊</p>
+      <p><kbd>SPACE</kbd> 衝刺</p>
+      <p><kbd>Q</kbd> 新星</p>
+      <p><kbd>E</kbd> 齊射</p>
+      <p><kbd>R</kbd> 醫療包</p>
+      <p><kbd>1 / 2 / 3 / 4</kbd> 切換武器 · 散彈近距離清場，飛彈追蹤爆破，火焰短程燃燒</p>
+      <p><kbd>T</kbd> 切換自動/手動瞄準，預設朝最密集敵群</p>
+      <p>火焰延長射程+地面火海；影子寶物幫打/紅色藥水立即補血/醫療包補充R</p>
+      <p>狂熱：4秒內5殺，射速+35%、移速+18%，持續6秒；青色護盾吸收傷害最多60；綠色磁吸12秒</p>
+    </div>
+  </details>
+
+  <div class="touch-controls" aria-label="觸控操作">
+    <div id="touch-joystick" class="virtual-joystick" role="group" aria-label="移動搖桿：滑動控制方向與速度">
+      <span class="joystick-ring" aria-hidden="true"></span>
+      <span id="joystick-knob" aria-hidden="true"></span>
+    </div>
+    <button type="button" id="touch-fire" aria-label="射擊">FIRE</button>
+  </div>
+
+</body>
+</html>
