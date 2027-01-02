@@ -326,7 +326,12 @@
 
       // ---- Near real 3D trees (loaded once, no camera-dependent network) ----
       var nearTemplates = []; // per variant: {root, originalHeight, box}
-      for (var nv = 0; nv < variants.length; nv++) {
+      var _params = (typeof URLSearchParams !== 'undefined' && typeof window !== 'undefined' && window.location && window.location.search) ? new URLSearchParams(window.location.search) : null;
+      var _treeDetail = _params ? _params.get('treeDetail') : null;
+      var _walkQuality = _params ? _params.get('walkQuality') : null;
+      var _coarse = (typeof window !== 'undefined' && typeof window.matchMedia === 'function') ? window.matchMedia('(pointer: coarse)').matches : false;
+      var atlasOnly = _treeDetail === 'atlas' || (_treeDetail !== 'full' && (_walkQuality === 'fast' || (_walkQuality !== 'full' && _coarse)));
+      for (var nv = 0; nv < variants.length && !atlasOnly; nv++) {
         var name = variants[nv].name;
         var loaded = null;
         var candidates = ['assets/photoreal/'+name+'/'+name+'_1k.gltf'];
